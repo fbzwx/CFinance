@@ -64,6 +64,7 @@ const NEWS=[
 const maxNews=()=>NEWS.reduce((m,n)=>Math.max(m,n.id),0);
 const unread=()=>NEWS.filter(n=>n.id>(S.seen||0)).length;
 let showNews=false,newSince=0;
+addEventListener("keydown",e=>{if(e.key==="Escape"&&showNews){showNews=false;dash()}});
 const brl=n=>(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const num=v=>{const n=parseFloat(String(v).replace(/\./g,"").replace(",","."));return isNaN(n)?0:n};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -85,8 +86,8 @@ const total=()=>S.accounts.reduce((s,a)=>s+a.balance,0);
 
 /* ---------- renda e parcelas automáticas ---------- */
 let pmode="inst";
-function newsCard(){return `<div class="card"><div class="between" style="margin-bottom:12px"><h2 style="margin:0">Novidades</h2><button class="btn ghost sm" id="nclose">Fechar</button></div>
-  <div class="list">${NEWS.map(n=>`<div><span><strong>${esc(n.title)}</strong>${n.id>newSince?`<span class="tag">Novo</span>`:""}<br>${esc(n.text)}<br><span class="muted">${fmt(n.date)}</span></span></div>`).join("")}</div></div>`}
+function newsCard(){return `<div id="nback" style="position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))"><div role="dialog" aria-modal="true" aria-label="Novidades" class="card" style="width:100%;max-width:520px;max-height:80vh;overflow:auto;margin:0"><div class="between" style="margin-bottom:12px"><h2 style="margin:0">Novidades</h2><button class="btn ghost sm" id="nclose">Fechar</button></div>
+  <div class="list">${NEWS.map(n=>`<div><span><strong>${esc(n.title)}</strong>${n.id>newSince?`<span class="tag">Novo</span>`:""}<br>${esc(n.text)}<br><span class="muted">${fmt(n.date)}</span></span></div>`).join("")}</div></div></div>`}
 function futuros(){const m=S.reserve||"all",n=new Date(),end=iso(new Date(n.getFullYear(),n.getMonth()+1,0,12));let t=0;
   S.plans.filter(p=>p.kind==="out").forEach(p=>{const rep=p.rep||"inst";
     if(m==="all")t+=rep==="inst"?p.left*p.amount:p.amount;
@@ -222,6 +223,7 @@ function dash(){
     a.balance+=amt;S.tx.push({date:el.querySelector("#tdt").value||today(),desc:el.querySelector("#td").value.trim(),kind:mode==="in"?"Entrada":"Gasto",amount:amt,accName:a.name});save();dash()};
   el.querySelector("#bell").onclick=()=>{showNews=!showNews;if(showNews){newSince=S.seen||0;S.seen=maxNews();save()}dash()};
   const nc=el.querySelector("#nclose");if(nc)nc.onclick=()=>{showNews=false;dash()};
+  const nb=el.querySelector("#nback");if(nb)nb.onclick=e=>{if(e.target===nb){showNews=false;dash()}};
   el.querySelector("#bx").onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"})),a=document.createElement("a");
     a.href=u;a.download="minhas-financas-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)};
   el.querySelector("#bc").onclick=()=>{navigator.clipboard.writeText(JSON.stringify(S)).then(()=>alert("Backup copiado. Cole em um lugar seguro, como suas notas."),()=>alert("Não foi possível copiar. Use Baixar arquivo."))};
