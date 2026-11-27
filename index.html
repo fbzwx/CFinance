@@ -55,6 +55,15 @@ label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:4px}
 <script>
 const BANKS=["Nubank","Itaú","Bradesco","Banco do Brasil","Caixa","Santander","Inter","C6 Bank","PicPay","Mercado Pago"];
 const KEY="minhas-financas-v1";
+// Para publicar uma novidade: adicione um item NO TOPO desta lista, com um id maior que o anterior.
+const NEWS=[
+ {id:3,date:"2026-11-27",title:"Escolha de arquivo ao restaurar",text:"Na primeira tela do app agora existe o botão Procurar backup nos arquivos, além de colar o texto do backup."},
+ {id:2,date:"2026-11-27",title:"Backup dos dados",text:"Novo card Backup no painel: baixe um arquivo ou copie o texto para guardar seus dados e restaurá-los depois."},
+ {id:1,date:"2026-11-27",title:"Gastos futuros",text:"O painel mostra saldo total, gastos futuros e o valor livre para gastar. Parcelas e contas só saem do saldo quando você clica em Pagar."}
+];
+const maxNews=()=>NEWS.reduce((m,n)=>Math.max(m,n.id),0);
+const unread=()=>NEWS.filter(n=>n.id>(S.seen||0)).length;
+let showNews=false,newSince=0;
 const brl=n=>(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const num=v=>{const n=parseFloat(String(v).replace(/\./g,"").replace(",","."));return isNaN(n)?0:n};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -63,7 +72,7 @@ const today=()=>iso(new Date());
 const fmt=s=>s.split("-").reverse().join("/");
 let S=load(), draft={banks:new Set(),cash:true,custom:[]}, step=1, mode="out";
 
-function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);o.plans=o.plans||[];return o}}catch(e){}return{plans:[],setup:false,accounts:[],cofrinho:{on:false,balance:0,pct:100,cdi:14.9,last:today()},tx:[]}}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);o.plans=o.plans||[];return o}}catch(e){}return{seen:maxNews(),plans:[],setup:false,accounts:[],cofrinho:{on:false,balance:0,pct:100,cdi:14.9,last:today()},tx:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const uid=()=>Math.random().toString(36).slice(2,9);
 
@@ -76,6 +85,8 @@ const total=()=>S.accounts.reduce((s,a)=>s+a.balance,0);
 
 /* ---------- renda e parcelas automáticas ---------- */
 let pmode="inst";
+function newsCard(){return `<div class="card"><div class="between" style="margin-bottom:12px"><h2 style="margin:0">Novidades</h2><button class="btn ghost sm" id="nclose">Fechar</button></div>
+  <div class="list">${NEWS.map(n=>`<div><span><strong>${esc(n.title)}</strong>${n.id>newSince?`<span class="tag">Novo</span>`:""}<br>${esc(n.text)}<br><span class="muted">${fmt(n.date)}</span></span></div>`).join("")}</div></div>`}
 function futuros(){const m=S.reserve||"all",n=new Date(),end=iso(new Date(n.getFullYear(),n.getMonth()+1,0,12));let t=0;
   S.plans.filter(p=>p.kind==="out").forEach(p=>{const rep=p.rep||"inst";
     if(m==="all")t+=rep==="inst"?p.left*p.amount:p.amount;
@@ -130,11 +141,13 @@ function onboard(){
     <div class="card"><div class="chips">${BANKS.concat(draft.custom).map(b=>`<button class="chip" aria-pressed="${draft.banks.has(b)}" data-b="${esc(b)}">${esc(b)}</button>`).join("")}
     <button class="chip" aria-pressed="${draft.cash}" data-cash>Dinheiro em espécie</button></div>
     <div class="row"><input id="cb" placeholder="Outro banco"><button class="btn ghost" id="addb" style="flex:0 0 auto">Adicionar</button></div></div>
-    <div class="row"><button class="btn ghost" id="rb">Restaurar backup</button><button class="btn" id="n1">Continuar</button></div>`;
+    <div class="row"><button class="btn ghost" id="rb">Colar texto do backup</button><button class="btn" id="n1">Continuar</button></div>
+    <label class="btn ghost" style="display:block;text-align:center;margin-top:10px;cursor:pointer">Procurar backup nos arquivos<input type="file" id="rf" accept=".json,application/json" hidden></label>`;
     el.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{const k=b.dataset.b;draft.banks.has(k)?draft.banks.delete(k):draft.banks.add(k);onboard()});
     el.querySelector("[data-cash]").onclick=()=>{draft.cash=!draft.cash;onboard()};
     el.querySelector("#addb").onclick=()=>{const v=el.querySelector("#cb").value.trim();if(v){draft.custom.push(v);draft.banks.add(v);onboard()}};
     el.querySelector("#rb").onclick=()=>{const t=prompt("Cole aqui o texto do backup");if(t)restore(t)};
+    el.querySelector("#rf").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(restore)};
     el.querySelector("#n1").onclick=()=>{if(!draft.banks.size&&!draft.cash)return alert("Escolha pelo menos uma conta.");step=2;onboard()};
   }else if(step===2){
     const names=[...draft.banks].concat(draft.cash?["Dinheiro em espécie"]:[]);
@@ -165,7 +178,10 @@ function dash(){
   const c=S.cofrinho,el=document.getElementById("app");
   const opts=S.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("");
   el.innerHTML=`
-  <div class="between" style="margin-bottom:14px"><h1>Minhas Finanças</h1><button class="btn ghost sm" id="rs">Recomeçar</button></div>
+  <div class="between" style="margin-bottom:14px"><h1>Minhas Finanças</h1><div style="display:flex;gap:8px">
+  <button class="btn ghost sm" id="bell" aria-label="Novidades" style="position:relative;display:inline-flex;align-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>${unread()?`<span style="position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--neg);color:var(--acc-ink);font-size:.7rem;line-height:18px;text-align:center">${unread()}</span>`:""}</button>
+  <button class="btn ghost sm" id="rs">Recomeçar</button></div></div>
+  ${showNews?newsCard():""}
   ${hero()}
 
   <div class="card"><h2>Contas</h2><div class="list">${S.accounts.map(a=>`<div><span>${esc(a.name)}</span><strong>${brl(a.balance)}</strong></div>`).join("")}</div></div>
@@ -204,6 +220,8 @@ function dash(){
     const v=num(el.querySelector("#tv").value);if(v<=0)return alert("Informe um valor maior que zero.");
     const a=S.accounts.find(x=>x.id===el.querySelector("#ta").value);const amt=mode==="in"?v:-v;
     a.balance+=amt;S.tx.push({date:el.querySelector("#tdt").value||today(),desc:el.querySelector("#td").value.trim(),kind:mode==="in"?"Entrada":"Gasto",amount:amt,accName:a.name});save();dash()};
+  el.querySelector("#bell").onclick=()=>{showNews=!showNews;if(showNews){newSince=S.seen||0;S.seen=maxNews();save()}dash()};
+  const nc=el.querySelector("#nclose");if(nc)nc.onclick=()=>{showNews=false;dash()};
   el.querySelector("#bx").onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"})),a=document.createElement("a");
     a.href=u;a.download="minhas-financas-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)};
   el.querySelector("#bc").onclick=()=>{navigator.clipboard.writeText(JSON.stringify(S)).then(()=>alert("Backup copiado. Cole em um lugar seguro, como suas notas."),()=>alert("Não foi possível copiar. Use Baixar arquivo."))};
