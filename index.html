@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Minhas Finanças</title>
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#2f5bea">
+<meta name="theme-color" content="#0f0e54">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Finanças">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef2f6;--card:#fff;--ink:#12202e;--mut:#64748b;--line:#dbe3ec;--acc:#2f5bea;--acc-ink:#fff;--pos:#14865a;--neg:#cf3d56;--soft:#e4ebff;
+:root{--bg:#f2f3fa;--card:#fff;--ink:#0f0e54;--mut:#5e5d8f;--line:#ddddf0;--acc:#0f0e54;--acc-ink:#d8f20b;--pos:#0e8a5f;--neg:#cf3d56;--soft:#eef9a6;--conv:#6b7a00;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1620;--card:#16212d;--ink:#e8eef5;--mut:#8a9bb0;--line:#26364a;--acc:#6d8cff;--acc-ink:#0e1620;--pos:#3dd598;--neg:#ff7a8e;--soft:#1f2c47;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1620;--card:#16212d;--ink:#e8eef5;--mut:#8a9bb0;--line:#26364a;--acc:#6d8cff;--acc-ink:#0e1620;--pos:#3dd598;--neg:#ff7a8e;--soft:#1f2c47;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0e54;--card:#17166b;--ink:#f4f5ff;--mut:#a3a2d6;--line:#2b2a86;--acc:#d8f20b;--acc-ink:#0f0e54;--pos:#52eda6;--neg:#ff8196;--soft:#26257e;--conv:#d8f20b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f0e54;--card:#17166b;--ink:#f4f5ff;--mut:#a3a2d6;--line:#2b2a86;--acc:#d8f20b;--acc-ink:#0f0e54;--pos:#52eda6;--neg:#ff8196;--soft:#26257e;--conv:#d8f20b;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -48,6 +48,7 @@ label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:4px}
 .seg button[aria-pressed="true"]{background:var(--soft);font-weight:600}
 .navi{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:12px;font-size:1rem;cursor:pointer}
 .navi:hover,.navi:focus-visible{background:var(--soft)}
+.nw{white-space:nowrap}.cv{color:var(--conv)}
 .hide{display:none}
 .tag{font-size:.8rem;background:var(--soft);padding:2px 8px;border-radius:99px;margin-left:6px}
 </style>
@@ -59,6 +60,7 @@ const BANKS=["Nubank","Itaú","Bradesco","Banco do Brasil","Caixa","Santander","
 const KEY="minhas-financas-v1";
 // Para publicar uma novidade: adicione um item NO TOPO desta lista, com um id maior que o anterior.
 const NEWS=[
+ {id:6,date:"2026-12-04",title:"Novo visual",text:"Nova paleta em azul-marinho e verde-limão, ícone renovado e ajustes no histórico: conversões agora aparecem em amarelo e na ordem certa (saída primeiro, entrada depois)."},
  {id:5,date:"2026-11-28",title:"Converter dinheiro",text:"Novo card Converter dinheiro: mova um valor de uma conta para outra, como do Pix para espécie. O saldo total não muda e as duas pontas aparecem no histórico."},
  {id:4,date:"2026-11-28",title:"Menu lateral",text:"Novo botão de menu no topo: toque nele e escolha para onde ir, como Novo lançamento, Gastos futuros ou Backup. A tela rola direto até o card."},
  {id:3,date:"2026-11-27",title:"Escolha de arquivo ao restaurar",text:"Na primeira tela do app agora existe o botão Procurar backup nos arquivos, além de colar o texto do backup."},
@@ -233,7 +235,7 @@ function dash(){
   <textarea id="bt" rows="3" placeholder="Ou cole aqui o texto do backup" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit"></textarea>
   <button class="btn sm" id="br" style="margin-top:8px">Restaurar</button></div></details></div>
 
-  <div class="card"><h2>Histórico</h2>${S.tx.length?`<div class="list">${S.tx.slice().reverse().slice(0,40).map(t=>`<div><span>${esc(t.desc||t.kind)}<br><span class="muted">${t.date.split("-").reverse().join("/")} · ${esc(t.accName)}</span></span><strong class="${t.amount>=0?"pos":"neg"}">${t.amount>=0?"+":""}${brl(t.amount)}</strong></div>`).join("")}</div>`:`<p class="muted">Nenhum lançamento ainda. Registre sua primeira entrada ou compra acima.</p>`}</div>`;
+  <div class="card"><h2>Histórico</h2>${S.tx.length?`<div class="list">${S.tx.slice().reverse().slice(0,40).map(t=>`<div><span${t.kind==="Conversão"?' style="color:var(--conv)"':""}>${esc(t.desc||t.kind)}<br><span class="muted">${t.date.split("-").reverse().join("/")} · ${esc(t.accName)}</span></span><strong class="nw ${t.kind==="Conversão"?"cv":t.amount>=0?"pos":"neg"}">${t.amount>=0?"+":""}${brl(t.amount)}</strong></div>`).join("")}</div>`:`<p class="muted">Nenhum lançamento ainda. Registre sua primeira entrada ou compra acima.</p>`}</div>`;
 
   el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;dash()});
   el.querySelector("#tadd").onclick=()=>{
@@ -246,8 +248,8 @@ function dash(){
     if(f.id===t.id)return alert("Escolha contas diferentes.");
     if(f.balance<v&&!confirm("A conta "+f.name+" ficará negativa. Continuar?"))return;
     f.balance-=v;t.balance+=v;const d=today();
-    S.tx.push({date:d,desc:"Convertido para "+t.name,kind:"Conversão",amount:-v,accName:f.name});
-    S.tx.push({date:d,desc:"Recebido de "+f.name,kind:"Conversão",amount:v,accName:t.name});save();dash()};
+    S.tx.push({date:d,desc:"Recebido de "+f.name,kind:"Conversão",amount:v,accName:t.name});
+    S.tx.push({date:d,desc:"Convertido para "+t.name,kind:"Conversão",amount:-v,accName:f.name});save();dash()};
   el.querySelector("#menu").onclick=openNav;
   el.querySelector("#bell").onclick=()=>{showNews=!showNews;if(showNews){newSince=S.seen||0;S.seen=maxNews();save()}dash()};
   const nc=el.querySelector("#nclose");if(nc)nc.onclick=()=>{showNews=false;dash()};
